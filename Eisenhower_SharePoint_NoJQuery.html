@@ -1,0 +1,1693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SharePoint Eisenhower Matrix</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .current-user-badge {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: #4CAF50;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            box-shadow: 0 4px 8px rgba(76,175,80,0.3);
+            border: 2px solid #45a049;
+        }
+
+        .sync-indicator {
+            position: absolute;
+            top: 60px;
+            right: 20px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            border: 1px solid rgba(255,255,255,0.3);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .sync-indicator.syncing {
+            background: rgba(255,193,7,0.3);
+        }
+
+        .sync-indicator.synced {
+            background: rgba(76,175,80,0.3);
+        }
+
+        .sync-indicator.error {
+            background: rgba(244,67,54,0.3);
+        }
+
+        .sync-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: white;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .week-selector {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 8px;
+            padding: 8px 12px;
+            color: white;
+            font-size: 14px;
+        }
+
+        .week-selector select {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .week-selector option {
+            background: #667eea;
+            color: white;
+        }
+
+        .sharepoint-badge {
+            position: absolute;
+            top: 60px;
+            left: 20px;
+            background: #0078d4;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            box-shadow: 0 4px 8px rgba(0,120,212,0.3);
+            border: 2px solid #106ebe;
+        }
+
+        .info-btn {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: #4169E1;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            box-shadow: 0 4px 8px rgba(65,105,225,0.3);
+            border: 2px solid #1e40af;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .info-btn:hover {
+            background: #1e40af;
+            transform: translateY(-1px);
+        }
+
+        .login-overlay {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.7);
+        }
+
+        .login-overlay.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .login-box {
+            background: white;
+            border-radius: 15px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            max-width: 500px;
+            width: 90%;
+        }
+
+        .login-box h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .login-box p {
+            color: #6c757d;
+            margin-bottom: 20px;
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        .login-input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .login-input-group input {
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 16px;
+            outline: none;
+        }
+
+        .login-input-group input:focus {
+            border-color: #667eea;
+        }
+
+        .login-input-group button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .login-input-group button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(102, 126, 234, 0.3);
+        }
+
+        .setup-notice {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 20px;
+            font-size: 14px;
+            color: #856404;
+        }
+
+        .task-input-section {
+            padding: 30px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .task-input {
+            flex: 1;
+            min-width: 300px;
+            padding: 15px 20px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            font-size: 16px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .task-input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .color-options {
+            display: flex;
+            gap: 8px;
+        }
+
+        .color-option {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 3px solid transparent;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .color-option:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .color-option.selected {
+            border-color: #333;
+            transform: scale(1.1);
+        }
+
+        .add-task-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .add-task-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(102, 126, 234, 0.3);
+        }
+
+        .add-task-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .filter-section {
+            padding: 20px 30px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .filter-title {
+            font-size: 1.1em;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #495057;
+            text-align: center;
+        }
+
+        .filter-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .filter-btn {
+            padding: 8px 16px;
+            border: 2px solid #e9ecef;
+            background: white;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .filter-btn:hover {
+            border-color: #667eea;
+            background: #f8f9fa;
+        }
+
+        .filter-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .main-content {
+            display: flex;
+            min-height: 600px;
+        }
+
+        .matrix-section {
+            flex: 1;
+            padding: 30px;
+            position: relative;
+        }
+
+        .matrix-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 20px;
+            min-height: 500px;
+            position: relative;
+            margin-left: 60px;
+            margin-bottom: 60px;
+        }
+
+        .quadrant {
+            border: 2px solid #e9ecef;
+            border-radius: 15px;
+            padding: 20px;
+            background: #f8f9fa;
+            position: relative;
+            min-height: 200px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .quadrant h3 {
+            margin-bottom: 15px;
+            color: #495057;
+            font-size: 1.2em;
+            text-align: center;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            border: 1px solid #e9ecef;
+            flex-shrink: 0;
+        }
+
+        .task-list {
+            flex: 1;
+            min-height: 100px;
+        }
+
+        .quadrant.action {
+            background: linear-gradient(135deg, rgba(255,165,0,0.05) 0%, rgba(255,140,0,0.05) 100%);
+            border-color: #ffa500;
+        }
+
+        .quadrant.delegate {
+            background: linear-gradient(135deg, rgba(255,215,0,0.05) 0%, rgba(255,193,7,0.05) 100%);
+            border-color: #ffd700;
+        }
+
+        .quadrant.plan {
+            background: linear-gradient(135deg, rgba(69,183,209,0.05) 0%, rgba(150,201,61,0.05) 100%);
+            border-color: #45b7d1;
+        }
+
+        .quadrant.trivial {
+            background: linear-gradient(135deg, rgba(108,117,125,0.05) 0%, rgba(73,80,87,0.05) 100%);
+            border-color: #6c757d;
+        }
+
+        .urgent-label {
+            position: absolute;
+            top: 70px;
+            left: -15px;
+            transform: rotate(-90deg);
+            transform-origin: center;
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            background: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.15);
+            border: 2px solid #333;
+        }
+
+        .urgent-label::after {
+            content: "  --⪼ ";
+        }
+
+        .important-label {
+            position: absolute;
+            bottom: -60px;
+            right: -15px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            background: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.15);
+            border: 2px solid #333;
+        }
+
+        .important-label::after {
+            content: "  --⪼ ";
+        }
+
+        .task {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            cursor: move;
+            transition: all 0.3s ease;
+            position: relative;
+            border: 3px solid;
+        }
+
+        .task:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .task.dragging {
+            opacity: 0.5;
+            transform: rotate(5deg);
+        }
+
+        .task.hidden {
+            display: none;
+        }
+
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .task-author {
+            font-size: 11px;
+            color: #6c757d;
+            font-style: italic;
+        }
+
+        .task-timestamp {
+            font-size: 10px;
+            color: #adb5bd;
+        }
+
+        .task-content {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .task-text {
+            flex: 1;
+            font-weight: 500;
+        }
+
+        .task-icon {
+            font-size: 18px;
+            margin-right: 8px;
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .task-btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .complete-btn {
+            background: #28a745;
+            color: white;
+        }
+
+        .complete-btn:hover {
+            background: #218838;
+        }
+
+        .delete-btn {
+            background: #dc3545;
+            color: white;
+        }
+
+        .delete-btn:hover {
+            background: #c82333;
+        }
+
+        .planned-date-input {
+            padding: 4px 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 12px;
+            background: white;
+        }
+
+        .delegate-input {
+            padding: 4px 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 12px;
+            background: white;
+            width: 120px;
+        }
+
+        .warning-icon {
+            color: #ff6b6b;
+            font-size: 16px;
+            margin-left: 5px;
+        }
+
+        .task-color-picker {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 10px;
+        }
+
+        .task-color-option {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .task-color-option:hover {
+            transform: scale(1.2);
+        }
+
+        .task-color-option.selected {
+            border-color: #333;
+            transform: scale(1.2);
+        }
+
+        .side-panel {
+            width: 300px;
+            background: #f8f9fa;
+            border-left: 1px solid #e9ecef;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-section {
+            flex: 1;
+            padding: 20px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .panel-section h3 {
+            margin-bottom: 15px;
+            color: #495057;
+            font-size: 1.1em;
+            text-align: center;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            border: 1px solid #e9ecef;
+        }
+
+        .legend {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid #ddd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .legend-name {
+            flex: 1;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .planned-list, .completed-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .planned-item, .completed-item {
+            background: white;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            font-size: 14px;
+            border: 2px solid;
+        }
+
+        .planned-item.overdue {
+            border-color: #ff6b6b !important;
+        }
+
+        .planned-item.hidden, .completed-item.hidden {
+            display: none;
+        }
+
+        .planned-date {
+            font-size: 12px;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+
+        .completed-date {
+            font-size: 12px;
+            color: #28a745;
+            margin-top: 5px;
+        }
+
+        .clear-all-section {
+            padding: 20px;
+            background: #e9ecef;
+            border-top: 1px solid #dee2e6;
+        }
+
+        .clear-all-btn {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            background: #dc3545;
+            color: white;
+        }
+
+        .clear-all-btn:hover {
+            background: #c82333;
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 3000;
+        }
+
+        .loading-overlay.active {
+            display: flex;
+        }
+
+        .loading-spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #667eea;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+            }
+            
+            .side-panel {
+                width: 100%;
+            }
+            
+            .matrix-container {
+                min-height: 400px;
+                margin-left: 40px;
+                margin-bottom: 40px;
+            }
+            
+            .input-group {
+                flex-direction: column;
+            }
+            
+            .task-input {
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="week-selector">
+                <select id="weekSelector">
+                    <option value="">Select Week</option>
+                </select>
+            </div>
+            <h1>SharePoint Eisenhower Matrix</h1>
+            <p>Real-time collaboration powered by SharePoint REST API</p>
+            <div class="sharepoint-badge">No jQuery Required</div>
+            <button class="info-btn" onclick="alert('This version uses native JavaScript fetch API instead of jQuery. Works with corporate firewalls that block external CDNs!')">INFO</button>
+            <div class="current-user-badge" id="currentUserBadge"></div>
+            <div class="sync-indicator" id="syncIndicator">
+                <div class="sync-dot"></div>
+                <span id="syncStatus">Ready</span>
+            </div>
+        </div>
+
+        <div class="task-input-section">
+            <div class="input-group">
+                <input type="text" class="task-input" id="taskInput" placeholder="Enter a new task...">
+                <div class="color-options">
+                    <div class="color-option selected" data-color="#EC4899" data-icon="♠" style="background-color: #EC4899;">♠</div>
+                    <div class="color-option" data-color="#4ecdc4" data-icon="♣" style="background-color: #4ecdc4;">♣</div>
+                    <div class="color-option" data-color="#ffd700" data-icon="♦" style="background-color: #ffd700;">♦</div>
+                    <div class="color-option" data-color="#96c93d" data-icon="●" style="background-color: #96c93d;">●</div>
+                    <div class="color-option" data-color="#8B5CF6" data-icon="▲" style="background-color: #8B5CF6;">▲</div>
+                    <div class="color-option" data-color="#4169E1" data-icon="■" style="background-color: #4169E1;">■</div>
+                </div>
+                <button class="add-task-btn" id="addTaskBtn" onclick="addTask()">Add Task</button>
+            </div>
+        </div>
+
+        <div class="filter-section">
+            <div class="filter-title">Filter by Category</div>
+            <div class="filter-buttons">
+                <button class="filter-btn active" data-filter="all" onclick="filterTasks('all')">
+                    <span>All</span>
+                </button>
+                <button class="filter-btn" data-filter="#EC4899" onclick="filterTasks('#EC4899')">
+                    <span>♠</span>
+                    <span>High Priority</span>
+                </button>
+                <button class="filter-btn" data-filter="#4ecdc4" onclick="filterTasks('#4ecdc4')">
+                    <span>♣</span>
+                    <span>Medium Priority</span>
+                </button>
+                <button class="filter-btn" data-filter="#ffd700" onclick="filterTasks('#ffd700')">
+                    <span>♦</span>
+                    <span>Low Priority</span>
+                </button>
+                <button class="filter-btn" data-filter="#96c93d" onclick="filterTasks('#96c93d')">
+                    <span>●</span>
+                    <span>Personal</span>
+                </button>
+                <button class="filter-btn" data-filter="#8B5CF6" onclick="filterTasks('#8B5CF6')">
+                    <span>▲</span>
+                    <span>Work</span>
+                </button>
+                <button class="filter-btn" data-filter="#4169E1" onclick="filterTasks('#4169E1')">
+                    <span>■</span>
+                    <span>Important</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="matrix-section">
+                <div class="urgent-label">URGENT</div>
+                
+                <div class="matrix-container">
+                    <div class="quadrant delegate" data-quadrant="delegate">
+                        <h3>Delegate</h3>
+                        <div class="task-list" id="delegate-tasks"></div>
+                    </div>
+                    
+                    <div class="quadrant action" data-quadrant="action">
+                        <h3>Action</h3>
+                        <div class="task-list" id="action-tasks"></div>
+                    </div>
+                    
+                    <div class="quadrant trivial" data-quadrant="trivial">
+                        <h3>Trivial</h3>
+                        <div class="task-list" id="trivial-tasks"></div>
+                    </div>
+                    
+                    <div class="quadrant plan" data-quadrant="plan">
+                        <h3>Plan</h3>
+                        <div class="task-list" id="plan-tasks"></div>
+                        <div class="important-label">IMPORTANT</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="side-panel">
+                <div class="panel-section">
+                    <h3>Color Legend</h3>
+                    <div class="legend" id="colorLegend">
+                        <div class="legend-item">
+                            <div class="legend-color" style="background-color: #EC4899;">♠</div>
+                            <div class="legend-name">High Priority</div>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background-color: #4ecdc4;">♣</div>
+                            <div class="legend-name">Medium Priority</div>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background-color: #ffd700;">♦</div>
+                            <div class="legend-name">Low Priority</div>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background-color: #96c93d;">●</div>
+                            <div class="legend-name">Personal</div>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background-color: #8B5CF6;">▲</div>
+                            <div class="legend-name">Work</div>
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background-color: #4169E1;">■</div>
+                            <div class="legend-name">Important</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h3>Planned Tasks</h3>
+                    <div class="planned-list" id="plannedList"></div>
+                </div>
+
+                <div class="panel-section">
+                    <h3>Completed Tasks</h3>
+                    <div class="completed-list" id="completedList"></div>
+                </div>
+
+                <div class="clear-all-section">
+                    <button class="clear-all-btn" onclick="clearAllTasks()">Clear All Tasks</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="loading-spinner"></div>
+    </div>
+
+    <!-- Login Overlay -->
+    <div id="loginOverlay" class="login-overlay active">
+        <div class="login-box">
+            <h2>👥 Join SharePoint Board</h2>
+            <p>This version uses native JavaScript - no jQuery needed! Works with corporate firewalls.</p>
+            <div class="login-input-group">
+                <input type="text" id="userNameInput" placeholder="Enter your name..." autofocus>
+                <input type="text" id="listNameInput" placeholder="SharePoint List Name" value="EisenhowerTasks">
+                <button onclick="loginUser()">Connect to SharePoint</button>
+            </div>
+            <div class="setup-notice">
+                <strong>✅ No External Dependencies:</strong><br>
+                This version uses native JavaScript fetch API. Works even if external CDNs are blocked!
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let tasks = [];
+        let selectedColor = '#EC4899';
+        let selectedIcon = '♠';
+        let currentUser = null;
+        let currentFilter = 'all';
+        let syncInterval = null;
+        let listName = 'EisenhowerTasks';
+        let isLoading = false;
+        let requestDigest = null;
+        const availableColors = ['#EC4899', '#4ecdc4', '#ffd700', '#96c93d', '#8B5CF6', '#4169E1'];
+        const availableIcons = ['♠', '♣', '♦', '●', '▲', '■'];
+        const SYNC_INTERVAL_MS = 3000;
+
+        // Get SharePoint context
+        const siteUrl = typeof _spPageContextInfo !== 'undefined' ? _spPageContextInfo.webAbsoluteUrl : window.location.origin;
+
+        // Show/hide loading
+        function showLoading() {
+            document.getElementById('loadingOverlay').classList.add('active');
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingOverlay').classList.remove('active');
+        }
+
+        // Update sync indicator
+        function updateSyncIndicator(status, message) {
+            const indicator = document.getElementById('syncIndicator');
+            const statusText = document.getElementById('syncStatus');
+            
+            indicator.className = 'sync-indicator';
+            
+            if (status === 'synced') {
+                indicator.classList.add('synced');
+                statusText.textContent = message || 'Synced ✓';
+            } else if (status === 'syncing') {
+                indicator.classList.add('syncing');
+                statusText.textContent = message || 'Syncing...';
+            } else if (status === 'error') {
+                indicator.classList.add('error');
+                statusText.textContent = message || 'Error ✗';
+            }
+        }
+
+        // Get request digest using fetch
+        async function getRequestDigest() {
+            try {
+                const response = await fetch(siteUrl + "/_api/contextinfo", {
+                    method: "POST",
+                    headers: {
+                        "Accept": "application/json;odata=verbose"
+                    },
+                    credentials: 'same-origin'
+                });
+                
+                if (!response.ok) throw new Error('Failed to get digest');
+                
+                const data = await response.json();
+                requestDigest = data.d.GetContextWebInformation.FormDigestValue;
+                return requestDigest;
+            } catch (error) {
+                console.error('Error getting request digest:', error);
+                updateSyncIndicator('error', 'Auth Error');
+                alert('Error connecting to SharePoint. Make sure:\n1. You are accessing this file from SharePoint (not locally)\n2. The list exists\n3. You have permissions\n\nError: ' + error.message);
+                return null;
+            }
+        }
+
+        // User login
+        async function loginUser() {
+            const userNameInput = document.getElementById('userNameInput');
+            const listNameInput = document.getElementById('listNameInput');
+            const userName = userNameInput.value.trim();
+            const listNameValue = listNameInput.value.trim() || 'EisenhowerTasks';
+            
+            if (userName === '') {
+                alert('Please enter your name');
+                return;
+            }
+            
+            // Check if on SharePoint
+            if (typeof _spPageContextInfo === 'undefined') {
+                alert('⚠️ Warning: SharePoint context not detected!\n\nThis file must be:\n1. Uploaded to SharePoint\n2. Accessed via SharePoint URL\n3. Not opened from your local computer\n\nPlease upload to SharePoint Site Pages and access from there.');
+                return;
+            }
+            
+            currentUser = userName;
+            listName = listNameValue;
+            
+            document.getElementById('currentUserBadge').textContent = currentUser;
+            document.getElementById('loginOverlay').classList.remove('active');
+            
+            showLoading();
+            updateSyncIndicator('syncing', 'Connecting...');
+            
+            // Get request digest
+            await getRequestDigest();
+            
+            // Load initial data
+            await loadTasksFromSharePoint();
+            
+            hideLoading();
+            
+            // Start sync
+            syncInterval = setInterval(async () => {
+                await loadTasksFromSharePoint();
+            }, SYNC_INTERVAL_MS);
+        }
+
+        // Load tasks from SharePoint using fetch
+        async function loadTasksFromSharePoint() {
+            if (isLoading) return;
+            isLoading = true;
+            
+            updateSyncIndicator('syncing', 'Loading...');
+            
+            try {
+                const response = await fetch(
+                    siteUrl + "/_api/web/lists/getbytitle('" + listName + "')/items?$select=ID,Title,TaskText,TaskColor,TaskIcon,Quadrant,PlannedDate,DelegatedTo,CompletedDate,CompletedBy,CreatedByUser,Created&$orderby=ID",
+                    {
+                        method: "GET",
+                        headers: {
+                            "Accept": "application/json;odata=verbose"
+                        },
+                        credentials: 'same-origin'
+                    }
+                );
+                
+                if (!response.ok) {
+                    if (response.status === 404) {
+                        throw new Error('List "' + listName + '" not found. Please create it first.');
+                    } else if (response.status === 403) {
+                        throw new Error('Permission denied. You need Contribute access to the list.');
+                    } else {
+                        throw new Error('HTTP ' + response.status + ': ' + response.statusText);
+                    }
+                }
+                
+                const data = await response.json();
+                
+                // Map SharePoint items to tasks
+                tasks = data.d.results.map(item => ({
+                    id: item.ID,
+                    text: item.TaskText || item.Title,
+                    color: item.TaskColor || '#EC4899',
+                    icon: item.TaskIcon || '♠',
+                    quadrant: item.Quadrant || 'action',
+                    plannedDate: item.PlannedDate ? item.PlannedDate.split('T')[0] : null,
+                    delegatedTo: item.DelegatedTo || null,
+                    completedDate: item.CompletedDate ? item.CompletedDate.split('T')[0] : null,
+                    completedBy: item.CompletedBy || null,
+                    createdBy: item.CreatedByUser || 'Unknown',
+                    createdAt: new Date(item.Created).getTime(),
+                    spItemId: item.ID
+                }));
+                
+                renderTasks();
+                updateSyncIndicator('synced', 'Synced ✓');
+                
+            } catch (error) {
+                console.error('Error loading tasks:', error);
+                updateSyncIndicator('error', 'Sync Error');
+                alert('Error loading tasks:\n' + error.message + '\n\nCheck browser console (F12) for details.');
+            } finally {
+                isLoading = false;
+            }
+        }
+
+        // Add task to SharePoint
+        async function addTask() {
+            const taskInput = document.getElementById('taskInput');
+            const taskText = taskInput.value.trim();
+            
+            if (taskText === '') return;
+            
+            const addBtn = document.getElementById('addTaskBtn');
+            addBtn.disabled = true;
+            updateSyncIndicator('syncing', 'Adding...');
+            
+            if (!requestDigest) {
+                await getRequestDigest();
+            }
+            
+            try {
+                const itemData = {
+                    '__metadata': { 'type': 'SP.Data.' + listName + 'ListItem' },
+                    'Title': taskText,
+                    'TaskText': taskText,
+                    'TaskColor': selectedColor,
+                    'TaskIcon': selectedIcon,
+                    'Quadrant': 'action',
+                    'CreatedByUser': currentUser
+                };
+                
+                const response = await fetch(
+                    siteUrl + "/_api/web/lists/getbytitle('" + listName + "')/items",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Accept": "application/json;odata=verbose",
+                            "Content-Type": "application/json;odata=verbose",
+                            "X-RequestDigest": requestDigest
+                        },
+                        credentials: 'same-origin',
+                        body: JSON.stringify(itemData)
+                    }
+                );
+                
+                if (!response.ok) throw new Error('Failed to add task');
+                
+                taskInput.value = '';
+                await loadTasksFromSharePoint();
+                playCompletionSound();
+                
+            } catch (error) {
+                console.error('Error adding task:', error);
+                alert('Error adding task: ' + error.message);
+                updateSyncIndicator('error', 'Add Failed');
+            } finally {
+                addBtn.disabled = false;
+            }
+        }
+
+        // Update task in SharePoint
+        async function updateTaskInSharePoint(task) {
+            if (!requestDigest) {
+                await getRequestDigest();
+            }
+            
+            updateSyncIndicator('syncing', 'Updating...');
+            
+            try {
+                const itemData = {
+                    '__metadata': { 'type': 'SP.Data.' + listName + 'ListItem' },
+                    'TaskText': task.text,
+                    'TaskColor': task.color,
+                    'TaskIcon': task.icon,
+                    'Quadrant': task.quadrant,
+                    'PlannedDate': task.plannedDate || null,
+                    'DelegatedTo': task.delegatedTo || null,
+                    'CompletedDate': task.completedDate || null,
+                    'CompletedBy': task.completedBy || null
+                };
+                
+                const response = await fetch(
+                    siteUrl + "/_api/web/lists/getbytitle('" + listName + "')/items(" + task.spItemId + ")",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Accept": "application/json;odata=verbose",
+                            "Content-Type": "application/json;odata=verbose",
+                            "X-RequestDigest": requestDigest,
+                            "X-HTTP-Method": "MERGE",
+                            "IF-MATCH": "*"
+                        },
+                        credentials: 'same-origin',
+                        body: JSON.stringify(itemData)
+                    }
+                );
+                
+                if (!response.ok) throw new Error('Failed to update task');
+                
+                await loadTasksFromSharePoint();
+                
+            } catch (error) {
+                console.error('Error updating task:', error);
+                updateSyncIndicator('error', 'Update Failed');
+            }
+        }
+
+        // Delete task from SharePoint
+        async function deleteTaskFromSharePoint(spItemId) {
+            if (!requestDigest) {
+                await getRequestDigest();
+            }
+            
+            updateSyncIndicator('syncing', 'Deleting...');
+            
+            try {
+                const response = await fetch(
+                    siteUrl + "/_api/web/lists/getbytitle('" + listName + "')/items(" + spItemId + ")",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Accept": "application/json;odata=verbose",
+                            "X-RequestDigest": requestDigest,
+                            "X-HTTP-Method": "DELETE",
+                            "IF-MATCH": "*"
+                        },
+                        credentials: 'same-origin'
+                    }
+                );
+                
+                if (!response.ok) throw new Error('Failed to delete task');
+                
+                await loadTasksFromSharePoint();
+                
+            } catch (error) {
+                console.error('Error deleting task:', error);
+                updateSyncIndicator('error', 'Delete Failed');
+            }
+        }
+
+        // Clear all tasks
+        async function clearAllTasks() {
+            if (!confirm('⚠️ Delete ALL tasks from SharePoint? This affects everyone!')) {
+                return;
+            }
+            
+            showLoading();
+            
+            for (const task of tasks) {
+                await deleteTaskFromSharePoint(task.spItemId);
+            }
+            
+            hideLoading();
+        }
+
+        // Update task text
+        async function updateTaskText(taskId, newText) {
+            const task = tasks.find(t => t.id === taskId);
+            if (task && newText.trim() !== '') {
+                task.text = newText.trim();
+                await updateTaskInSharePoint(task);
+            }
+        }
+
+        // Change task color
+        async function changeTaskColor(taskId, newColor, newIcon) {
+            const task = tasks.find(t => t.id === taskId);
+            if (task) {
+                task.color = newColor;
+                task.icon = newIcon;
+                await updateTaskInSharePoint(task);
+            }
+        }
+
+        // Update planned date
+        async function updatePlannedDate(taskId, date) {
+            const task = tasks.find(t => t.id === taskId);
+            if (task) {
+                task.plannedDate = date;
+                await updateTaskInSharePoint(task);
+            }
+        }
+
+        // Update delegated to
+        async function updateDelegatedTo(taskId, person) {
+            const task = tasks.find(t => t.id === taskId);
+            if (task) {
+                task.delegatedTo = person;
+                await updateTaskInSharePoint(task);
+            }
+        }
+
+        // Complete task
+        async function completeTask(taskId) {
+            const task = tasks.find(t => t.id === taskId);
+            if (task) {
+                const now = new Date();
+                const localDate = new Date(now.getTime() - (now.getTimezoneOffset() * 60000));
+                task.completedDate = localDate.toISOString().split('T')[0];
+                task.completedBy = currentUser;
+                await updateTaskInSharePoint(task);
+                playCompletionSound();
+            }
+        }
+
+        // Delete task
+        async function deleteTask(taskId) {
+            if (!confirm('Delete this task from SharePoint?')) return;
+            
+            const task = tasks.find(t => t.id === taskId);
+            if (task) {
+                await deleteTaskFromSharePoint(task.spItemId);
+            }
+        }
+
+        // Drag and drop handlers
+        function handleDragStart(e) {
+            e.target.classList.add('dragging');
+            e.dataTransfer.setData('text/plain', e.target.dataset.taskId);
+        }
+
+        function handleDragEnd(e) {
+            e.target.classList.remove('dragging');
+        }
+
+        async function handleDrop(e) {
+            e.preventDefault();
+            const taskId = parseInt(e.dataTransfer.getData('text/plain'));
+            const newQuadrant = e.currentTarget.dataset.quadrant;
+            
+            const task = tasks.find(t => t.id === taskId);
+            if (task && task.quadrant !== newQuadrant) {
+                task.quadrant = newQuadrant;
+                await updateTaskInSharePoint(task);
+            }
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+        }
+
+        // Initialize drag and drop
+        function initializeDragAndDrop() {
+            const quadrants = document.querySelectorAll('.quadrant');
+            quadrants.forEach(quadrant => {
+                quadrant.addEventListener('dragover', handleDragOver);
+                quadrant.addEventListener('drop', handleDrop);
+            });
+        }
+
+        // Initialize color selection
+        function initializeColorSelection() {
+            const colorOptions = document.querySelectorAll('.color-option');
+            colorOptions.forEach(option => {
+                option.addEventListener('click', function() {
+                    colorOptions.forEach(opt => opt.classList.remove('selected'));
+                    this.classList.add('selected');
+                    selectedColor = this.dataset.color;
+                    selectedIcon = this.dataset.icon;
+                });
+            });
+        }
+
+        // Get pale color
+        function getPaleColor(color) {
+            const paleColors = {
+                '#EC4899': '#fce7f3',
+                '#4ecdc4': '#e6f7f5',
+                '#ffd700': '#fff9e6',
+                '#96c93d': '#f0f7e6',
+                '#8B5CF6': '#f3f0ff',
+                '#4169E1': '#e6edff'
+            };
+            return paleColors[color] || '#f8f9fa';
+        }
+
+        // Render tasks
+        function renderTasks() {
+            const quadrants = ['action', 'delegate', 'trivial', 'plan'];
+            
+            quadrants.forEach(quadrant => {
+                const taskList = document.getElementById(`${quadrant}-tasks`);
+                taskList.innerHTML = '';
+                
+                const quadrantTasks = tasks.filter(task => task.quadrant === quadrant && !task.completedDate);
+                
+                quadrantTasks.forEach(task => {
+                    const taskElement = createTaskElement(task);
+                    taskList.appendChild(taskElement);
+                });
+            });
+            
+            renderPlannedList();
+            renderCompletedList();
+            applyCurrentFilter();
+        }
+
+        // Create task element
+        function createTaskElement(task) {
+            const taskDiv = document.createElement('div');
+            taskDiv.className = 'task';
+            taskDiv.draggable = true;
+            taskDiv.dataset.taskId = task.id;
+            taskDiv.style.border = `3px solid ${task.color}`;
+            taskDiv.style.backgroundColor = getPaleColor(task.color);
+            
+            const isOverdue = task.plannedDate && new Date(task.plannedDate) < new Date();
+            const createdDate = new Date(task.createdAt);
+            const timeStr = createdDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+            
+            let taskContent = `
+                <div class="task-header">
+                    <span class="task-author">by ${task.createdBy}</span>
+                    <span class="task-timestamp">${timeStr}</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
+                    <div class="task-color-picker">
+            `;
+            
+            availableColors.forEach((color, index) => {
+                const isSelected = task.color === color ? 'selected' : '';
+                taskContent += `
+                    <div class="task-color-option ${isSelected}" 
+                         style="background-color: ${color};" 
+                         onclick="changeTaskColor(${task.id}, '${color}', '${availableIcons[index]}')">${availableIcons[index]}</div>
+                `;
+            });
+            
+            taskContent += `
+                    </div>
+                    <button class="task-btn complete-btn" onclick="completeTask(${task.id})">Complete</button>
+                    <button class="task-btn delete-btn" onclick="deleteTask(${task.id})">Delete</button>
+                </div>
+                <div class="task-content">
+                    <span class="task-icon">${task.icon}</span>
+                    <div class="task-text">
+                        <input type="text" value="${task.text}" 
+                               onblur="updateTaskText(${task.id}, this.value)"
+                               onkeypress="if(event.key==='Enter') this.blur()"
+                               style="width: 100%; border: none; background: transparent; font-weight: 500; outline: none; padding: 2px;">
+                    </div>
+                    <div class="task-actions">
+            `;
+            
+            if (task.quadrant === 'plan') {
+                taskContent += `
+                    <input type="date" class="planned-date-input" 
+                           value="${task.plannedDate || ''}" 
+                           onchange="updatePlannedDate(${task.id}, this.value)">
+                `;
+            }
+            
+            if (task.quadrant === 'delegate') {
+                taskContent += `
+                    <input type="text" class="delegate-input" 
+                           placeholder="Person" 
+                           value="${task.delegatedTo || ''}" 
+                           onchange="updateDelegatedTo(${task.id}, this.value)">
+                `;
+            }
+            
+            if (isOverdue) {
+                taskContent += `<span class="warning-icon">⚠️</span>`;
+            }
+            
+            taskContent += `
+                    </div>
+                </div>
+            `;
+            
+            taskDiv.innerHTML = taskContent;
+            
+            taskDiv.addEventListener('dragstart', handleDragStart);
+            taskDiv.addEventListener('dragend', handleDragEnd);
+            
+            return taskDiv;
+        }
+
+        // Render planned list
+        function renderPlannedList() {
+            const plannedList = document.getElementById('plannedList');
+            plannedList.innerHTML = '';
+            
+            const plannedTasks = tasks.filter(task => task.quadrant === 'plan' && task.plannedDate && !task.completedDate);
+            plannedTasks.sort((a, b) => new Date(a.plannedDate) - new Date(b.plannedDate));
+            
+            plannedTasks.forEach(task => {
+                const isOverdue = new Date(task.plannedDate) < new Date();
+                const itemDiv = document.createElement('div');
+                itemDiv.className = `planned-item ${isOverdue ? 'overdue' : ''}`;
+                itemDiv.style.border = `2px solid ${task.color}`;
+                itemDiv.style.backgroundColor = getPaleColor(task.color);
+                itemDiv.dataset.taskColor = task.color;
+                
+                const plannedDate = new Date(task.plannedDate + 'T00:00:00');
+                
+                itemDiv.innerHTML = `
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span style="font-size: 16px;">${task.icon}</span>
+                        <span>${task.text}</span>
+                    </div>
+                    <div class="planned-date">Planned: ${plannedDate.toLocaleDateString()}</div>
+                    <div style="font-size: 10px; color: #adb5bd; margin-top: 3px;">by ${task.createdBy}</div>
+                    ${isOverdue ? '<span class="warning-icon">⚠️</span>' : ''}
+                `;
+                
+                plannedList.appendChild(itemDiv);
+            });
+        }
+
+        // Render completed list
+        function renderCompletedList() {
+            const completedList = document.getElementById('completedList');
+            completedList.innerHTML = '';
+            
+            const completedTasks = tasks.filter(task => task.completedDate);
+            completedTasks.sort((a, b) => new Date(b.completedDate) - new Date(a.completedDate));
+            
+            completedTasks.forEach(task => {
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'completed-item';
+                itemDiv.style.border = `2px solid ${task.color}`;
+                itemDiv.style.backgroundColor = getPaleColor(task.color);
+                itemDiv.dataset.taskColor = task.color;
+                
+                const completedDate = new Date(task.completedDate + 'T00:00:00');
+                
+                itemDiv.innerHTML = `
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <span style="font-size: 16px;">${task.icon}</span>
+                        <span>${task.text}</span>
+                    </div>
+                    <div class="completed-date">Completed: ${completedDate.toLocaleDateString()}</div>
+                    <div style="font-size: 10px; color: #adb5bd; margin-top: 3px;">
+                        Created by ${task.createdBy} • Completed by ${task.completedBy || task.createdBy}
+                    </div>
+                `;
+                
+                completedList.appendChild(itemDiv);
+            });
+        }
+
+        // Filter tasks
+        function filterTasks(filter) {
+            currentFilter = filter;
+            
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`[data-filter="${filter}"]`).classList.add('active');
+            
+            applyCurrentFilter();
+        }
+
+        function applyCurrentFilter() {
+            function hexToRgb(hex) {
+                const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+                return result ? {
+                    r: parseInt(result[1], 16),
+                    g: parseInt(result[2], 16),
+                    b: parseInt(result[3], 16)
+                } : null;
+            }
+            
+            const rgb = currentFilter !== 'all' ? hexToRgb(currentFilter) : null;
+            const expectedRgb = rgb ? `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})` : null;
+            
+            document.querySelectorAll('.task, .planned-item, .completed-item').forEach(item => {
+                if (currentFilter === 'all') {
+                    item.classList.remove('hidden');
+                } else {
+                    if (item.style.borderColor === expectedRgb) {
+                        item.classList.remove('hidden');
+                    } else {
+                        item.classList.add('hidden');
+                    }
+                }
+            });
+        }
+
+        // Play completion sound
+        function playCompletionSound() {
+            try {
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+                oscillator.frequency.setValueAtTime(1000, audioContext.currentTime + 0.1);
+                
+                gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.3);
+            } catch (e) {
+                // Silent fail
+            }
+        }
+
+        // Initialize week selector
+        function initializeWeekSelector() {
+            const weekSelector = document.getElementById('weekSelector');
+            const today = new Date();
+            const currentDay = today.getDay();
+            const daysUntilMonday = (1 - currentDay + 7) % 7;
+            
+            const currentWeekMonday = new Date(today);
+            currentWeekMonday.setDate(today.getDate() - currentDay + 1);
+            
+            const currentOption = document.createElement('option');
+            currentOption.value = currentWeekMonday.toISOString().split('T')[0];
+            currentOption.textContent = `Current Week (${currentWeekMonday.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })})`;
+            weekSelector.appendChild(currentOption);
+            
+            for (let i = 0; i < 5; i++) {
+                const monday = new Date(today);
+                monday.setDate(today.getDate() + daysUntilMonday + (i * 7));
+                
+                const option = document.createElement('option');
+                option.value = monday.toISOString().split('T')[0];
+                option.textContent = `Week of ${monday.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+                weekSelector.appendChild(option);
+            }
+        }
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (syncInterval) clearInterval(syncInterval);
+        });
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeWeekSelector();
+            initializeColorSelection();
+            initializeDragAndDrop();
+            
+            // Add task on Enter key
+            document.getElementById('taskInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    addTask();
+                }
+            });
+            
+            // Login on Enter key
+            document.getElementById('userNameInput').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    loginUser();
+                }
+            });
+        });
+    </script>
+</body>
+</html>
+
